@@ -1,0 +1,2569 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="NEXUS AI — Robô de trading autônomo com inteligência artificial. Algoritmos de alta frequência operando 24/7.">
+<title>NEXUS AI — Trading Autônomo com Inteligência Artificial</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=Rajdhani:wght@300;400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════════════
+   NEXUS AI — DESIGN SYSTEM
+   Style: HUD/Sci-Fi + Cyberpunk + Spatial UI
+   Fonts: Orbitron / Rajdhani / Share Tech Mono
+   ═══════════════════════════════════════════════ */
+
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --cyan: #00f0ff;
+  --cyan-dim: rgba(0, 240, 255, 0.25);
+  --cyan-glow: rgba(0, 240, 255, 0.4);
+  --magenta: #ff00aa;
+  --magenta-dim: rgba(255, 0, 170, 0.2);
+  --gold: #ffd700;
+  --gold-dim: rgba(255, 215, 0, 0.2);
+  --neon-green: #00ff88;
+  --neon-green-dim: rgba(0, 255, 136, 0.2);
+  --dark-1: #030810;
+  --dark-2: #0a1628;
+  --dark-3: #111d30;
+  --text: #c8d7e6;
+  --text-dim: rgba(200, 215, 230, 0.4);
+  --panel-bg: rgba(10, 22, 40, 0.75);
+  --panel-border: rgba(0, 240, 255, 0.12);
+  --font-display: 'Orbitron', monospace;
+  --font-body: 'Rajdhani', sans-serif;
+  --font-mono: 'Share Tech Mono', monospace;
+}
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--dark-1);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-weight: 400;
+  overflow-x: hidden;
+  cursor: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ═══════ CUSTOM CURSOR ═══════ */
+.cursor-dot {
+  position: fixed;
+  width: 6px; height: 6px;
+  background: var(--cyan);
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 10001;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 10px var(--cyan), 0 0 20px var(--cyan-dim);
+  transition: width 0.2s, height 0.2s, background 0.2s;
+}
+
+.cursor-ring {
+  position: fixed;
+  width: 36px; height: 36px;
+  border: 1px solid rgba(0, 240, 255, 0.5);
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 10000;
+  transform: translate(-50%, -50%);
+  transition: width 0.3s, height 0.3s, border-color 0.3s;
+}
+
+.cursor-crosshair {
+  position: fixed;
+  width: 20px; height: 20px;
+  pointer-events: none;
+  z-index: 10000;
+  transform: translate(-50%, -50%);
+}
+
+.cursor-crosshair::before, .cursor-crosshair::after {
+  content: '';
+  position: absolute;
+  background: rgba(0, 240, 255, 0.4);
+}
+
+.cursor-crosshair::before { width: 1px; height: 100%; left: 50%; top: 0; }
+.cursor-crosshair::after { width: 100%; height: 1px; top: 50%; left: 0; }
+
+body.cursor-hover .cursor-dot {
+  width: 12px; height: 12px;
+  background: var(--magenta);
+  box-shadow: 0 0 15px var(--magenta), 0 0 30px var(--magenta-dim);
+}
+body.cursor-hover .cursor-ring {
+  width: 50px; height: 50px;
+  border-color: rgba(255, 0, 170, 0.4);
+}
+
+/* ═══════ SCROLL PROGRESS BAR ═══════ */
+.scroll-progress {
+  position: fixed;
+  top: 0; left: 0;
+  width: 0%; height: 2px;
+  background: linear-gradient(90deg, var(--cyan), var(--magenta));
+  z-index: 10002;
+  box-shadow: 0 0 10px var(--cyan-glow);
+  transition: width 0.05s linear;
+}
+
+/* ═══════ LOADING SCREEN ═══════ */
+.loading-screen {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  background: var(--dark-1);
+  z-index: 99999;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 0.8s ease-out;
+}
+
+.loading-screen.hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.loading-logo {
+  font-family: var(--font-display);
+  font-size: 2.5rem;
+  font-weight: 900;
+  letter-spacing: 8px;
+  background: linear-gradient(135deg, var(--cyan), var(--magenta));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  margin-bottom: 40px;
+}
+
+.loading-bar-container {
+  width: 300px;
+  height: 3px;
+  background: rgba(0, 240, 255, 0.1);
+  position: relative;
+  overflow: hidden;
+}
+
+.loading-bar-container::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0;
+  height: 100%;
+  background: linear-gradient(90deg, var(--cyan), var(--magenta));
+  box-shadow: 0 0 15px var(--cyan-glow);
+  animation: loadingBar 2.2s ease-in-out forwards;
+}
+
+@keyframes loadingBar {
+  0% { width: 0%; }
+  20% { width: 25%; }
+  50% { width: 60%; }
+  80% { width: 85%; }
+  100% { width: 100%; }
+}
+
+.loading-text {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 4px;
+  color: var(--cyan);
+  margin-top: 20px;
+  opacity: 0.7;
+}
+
+.loading-percent {
+  font-family: var(--font-display);
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--cyan);
+  margin-top: 12px;
+  letter-spacing: 2px;
+}
+
+.loading-status {
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  color: var(--text-dim);
+  margin-top: 30px;
+  letter-spacing: 2px;
+  text-align: center;
+  line-height: 1.8;
+}
+
+/* ═══════ 3D CANVAS ═══════ */
+#scene-container {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  z-index: 0;
+}
+
+/* ═══════ DATA RAIN CANVAS ═══════ */
+#data-rain {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0.025;
+}
+
+/* ═══════ SCANLINE OVERLAY ═══════ */
+.scanlines {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0, 240, 255, 0.005) 2px,
+    rgba(0, 240, 255, 0.005) 4px
+  );
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* Horizontal scan line that travels */
+.scan-line {
+  position: fixed;
+  top: -2px; left: 0;
+  width: 100%; height: 2px;
+  background: linear-gradient(90deg, transparent, rgba(0, 240, 255, 0.12), transparent);
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0;
+  animation: scanTravel 10s linear infinite;
+}
+
+@keyframes scanTravel {
+  0% { top: -2px; opacity: 0; }
+  5% { opacity: 0.25; }
+  95% { opacity: 0.25; }
+  100% { top: 100vh; opacity: 0; }
+}
+
+/* Screen flicker */
+.screen-flicker {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  background: rgba(0, 240, 255, 0.015);
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0;
+}
+
+/* ═══════ CONTENT WRAPPER ═══════ */
+.content {
+  position: relative;
+  z-index: 3;
+}
+
+/* ═══════ NAVBAR ═══════ */
+header.navbar {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 1000;
+  padding: 0 40px;
+  height: 70px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  backdrop-filter: blur(20px) saturate(1.5);
+  background: rgba(3, 8, 16, 0.7);
+  border-bottom: 1px solid var(--panel-border);
+}
+
+/* Navbar gradient border animation */
+header.navbar::after {
+  content: '';
+  position: absolute;
+  bottom: -1px; left: 0;
+  width: 100%; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--cyan), var(--magenta), transparent);
+  background-size: 200% 100%;
+  animation: navBorderFlow 4s linear infinite;
+}
+
+@keyframes navBorderFlow {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.logo {
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+  font-weight: 900;
+  letter-spacing: 6px;
+  color: #fff;
+  position: relative;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.logo .logo-text {
+  background: linear-gradient(135deg, var(--cyan), var(--magenta));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.logo .logo-sub {
+  display: block;
+  font-weight: 400;
+  font-size: 0.55rem;
+  letter-spacing: 3px;
+  -webkit-text-fill-color: initial;
+  background: none;
+  color: var(--text-dim);
+  margin-top: 2px;
+}
+
+/* Logo glitch on hover */
+.logo:hover .logo-text {
+  animation: glitchText 0.4s ease-in-out;
+}
+
+.nav-center {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.system-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  color: var(--neon-green);
+  letter-spacing: 1px;
+  padding: 6px 14px;
+  border: 1px solid var(--neon-green-dim);
+  background: rgba(0, 255, 136, 0.05);
+}
+
+.status-dot {
+  width: 6px; height: 6px;
+  background: var(--neon-green);
+  border-radius: 50%;
+  box-shadow: 0 0 8px var(--neon-green);
+  animation: blink 1.5s infinite;
+}
+
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.2; }
+}
+
+nav ul {
+  display: flex;
+  gap: 30px;
+  list-style: none;
+  align-items: center;
+}
+
+nav ul a {
+  font-family: var(--font-display);
+  font-size: 0.65rem;
+  font-weight: 500;
+  letter-spacing: 3px;
+  color: var(--text-dim);
+  text-decoration: none;
+  text-transform: uppercase;
+  transition: color 0.3s, text-shadow 0.3s;
+  position: relative;
+  padding: 5px 0;
+  cursor: pointer;
+}
+
+nav ul a::after {
+  content: '';
+  position: absolute;
+  bottom: 0; left: 0;
+  width: 0; height: 1px;
+  background: var(--cyan);
+  box-shadow: 0 0 8px var(--cyan);
+  transition: width 0.3s;
+}
+
+nav ul a:hover { color: var(--cyan); text-shadow: 0 0 15px var(--cyan-dim); }
+nav ul a:hover::after { width: 100%; }
+
+.nav-right {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.nav-btn {
+  font-family: var(--font-display);
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 2px;
+  padding: 10px 24px;
+  background: transparent;
+  border: 1px solid var(--cyan);
+  color: var(--cyan);
+  cursor: pointer;
+  text-transform: uppercase;
+  transition: all 0.3s;
+  clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+  position: relative;
+  overflow: hidden;
+}
+
+.nav-btn::before {
+  content: '';
+  position: absolute;
+  top: 0; left: -100%;
+  width: 100%; height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(0, 240, 255, 0.2), transparent);
+  transition: left 0.5s;
+}
+
+.nav-btn:hover {
+  background: var(--cyan);
+  color: var(--dark-1);
+  box-shadow: 0 0 25px var(--cyan-dim);
+}
+
+.nav-btn:hover::before { left: 100%; }
+
+/* Hamburger menu */
+.hamburger {
+  display: none;
+  flex-direction: column;
+  gap: 5px;
+  cursor: pointer;
+  padding: 8px;
+  background: none;
+  border: none;
+}
+
+.hamburger span {
+  width: 24px; height: 2px;
+  background: var(--cyan);
+  transition: all 0.3s;
+  display: block;
+}
+
+.hamburger.active span:nth-child(1) { transform: rotate(45deg) translate(5px, 5px); }
+.hamburger.active span:nth-child(2) { opacity: 0; }
+.hamburger.active span:nth-child(3) { transform: rotate(-45deg) translate(5px, -5px); }
+
+/* Mobile menu overlay */
+.mobile-menu {
+  display: none;
+  position: fixed;
+  top: 70px; left: 0;
+  width: 100%; height: calc(100vh - 70px);
+  background: rgba(3, 8, 16, 0.95);
+  backdrop-filter: blur(30px);
+  z-index: 999;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 30px;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.mobile-menu.active {
+  display: flex;
+  opacity: 1;
+}
+
+.mobile-menu a {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 5px;
+  color: var(--text);
+  text-decoration: none;
+  text-transform: uppercase;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--panel-border);
+  width: 60%;
+  text-align: center;
+  transition: color 0.3s;
+}
+
+.mobile-menu a:hover { color: var(--cyan); }
+
+/* ═══════ HERO SECTION ═══════ */
+.hero {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 120px 40px 80px;
+  position: relative;
+}
+
+.hero-content {
+  max-width: 950px;
+  position: relative;
+}
+
+.hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  letter-spacing: 3px;
+  color: var(--neon-green);
+  border: 1px solid var(--neon-green-dim);
+  background: rgba(0, 255, 136, 0.04);
+  padding: 8px 20px;
+  margin-bottom: 35px;
+  text-transform: uppercase;
+}
+
+.hero-badge .dot {
+  width: 6px; height: 6px;
+  background: var(--neon-green);
+  border-radius: 50%;
+  animation: blink 1.5s infinite;
+  box-shadow: 0 0 8px var(--neon-green);
+}
+
+/* GLITCH EFFECT */
+.hero h1 {
+  font-family: var(--font-display);
+  font-size: clamp(2.2rem, 5.5vw, 4.5rem);
+  font-weight: 900;
+  line-height: 1.15;
+  letter-spacing: 2px;
+  color: #fff;
+  margin-bottom: 20px;
+  position: relative;
+}
+
+.glitch-text {
+  position: relative;
+  display: inline-block;
+}
+
+.glitch-text::before,
+.glitch-text::after {
+  content: attr(data-text);
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  opacity: 0;
+}
+
+.glitch-text::before {
+  color: var(--cyan);
+  z-index: -1;
+}
+
+.glitch-text::after {
+  color: var(--magenta);
+  z-index: -1;
+}
+
+.glitch-text.glitching::before {
+  animation: glitch1 0.3s ease-in-out;
+  opacity: 0.8;
+}
+
+.glitch-text.glitching::after {
+  animation: glitch2 0.3s ease-in-out;
+  opacity: 0.8;
+}
+
+@keyframes glitch1 {
+  0% { clip-path: inset(40% 0 60% 0); transform: translate(-3px, -2px); }
+  20% { clip-path: inset(10% 0 80% 0); transform: translate(3px, 1px); }
+  40% { clip-path: inset(70% 0 5% 0); transform: translate(-2px, 3px); }
+  60% { clip-path: inset(30% 0 40% 0); transform: translate(2px, -1px); }
+  80% { clip-path: inset(60% 0 20% 0); transform: translate(-1px, 2px); }
+  100% { clip-path: inset(0 0 100% 0); transform: translate(0); }
+}
+
+@keyframes glitch2 {
+  0% { clip-path: inset(60% 0 10% 0); transform: translate(3px, 2px); }
+  20% { clip-path: inset(20% 0 60% 0); transform: translate(-3px, -1px); }
+  40% { clip-path: inset(80% 0 2% 0); transform: translate(2px, -3px); }
+  60% { clip-path: inset(5% 0 70% 0); transform: translate(-2px, 1px); }
+  80% { clip-path: inset(45% 0 30% 0); transform: translate(1px, -2px); }
+  100% { clip-path: inset(100% 0 0 0); transform: translate(0); }
+}
+
+@keyframes glitchText {
+  0% { transform: translate(0); }
+  20% { transform: translate(-2px, 1px); }
+  40% { transform: translate(2px, -1px); }
+  60% { transform: translate(-1px, -1px); }
+  80% { transform: translate(1px, 1px); }
+  100% { transform: translate(0); }
+}
+
+.gradient-text {
+  background: linear-gradient(135deg, var(--cyan), #7b61ff, var(--magenta));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* TYPING SUBTITLE */
+.hero-subtitle {
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.8;
+  color: var(--text);
+  max-width: 650px;
+  margin: 0 auto 40px;
+  letter-spacing: 0.5px;
+  min-height: 2em;
+  opacity: 0.8;
+}
+
+.typing-cursor {
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  background: var(--cyan);
+  margin-left: 2px;
+  vertical-align: text-bottom;
+  animation: cursorBlink 0.8s step-end infinite;
+}
+
+@keyframes cursorBlink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
+.hero-buttons {
+  display: flex;
+  gap: 20px;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-bottom: 50px;
+}
+
+.btn-primary {
+  font-family: var(--font-display);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 3px;
+  padding: 16px 40px;
+  background: linear-gradient(135deg, var(--cyan), #0088ff);
+  border: none;
+  color: var(--dark-1);
+  cursor: pointer;
+  text-transform: uppercase;
+  clip-path: polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+  transition: all 0.3s;
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-primary::before {
+  content: '';
+  position: absolute;
+  top: 0; left: -100%;
+  width: 200%; height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+  transition: left 0.6s;
+}
+
+.btn-primary:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 40px rgba(0, 240, 255, 0.4);
+}
+
+.btn-primary:hover::before { left: 100%; }
+
+.btn-secondary {
+  font-family: var(--font-display);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 3px;
+  padding: 16px 40px;
+  background: transparent;
+  border: 1px solid rgba(255, 0, 170, 0.4);
+  color: var(--magenta);
+  cursor: pointer;
+  text-transform: uppercase;
+  clip-path: polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+  transition: all 0.3s;
+}
+
+.btn-secondary:hover {
+  background: var(--magenta-dim);
+  box-shadow: 0 10px 40px var(--magenta-dim);
+  transform: translateY(-3px);
+}
+
+/* LIVE STATS */
+.live-stats {
+  display: flex;
+  justify-content: center;
+  gap: 50px;
+  padding-top: 40px;
+  border-top: 1px solid var(--panel-border);
+  flex-wrap: wrap;
+}
+
+.stat-item { text-align: center; }
+
+.stat-value {
+  font-family: var(--font-display);
+  font-size: 1.7rem;
+  font-weight: 800;
+  color: var(--cyan);
+  text-shadow: 0 0 20px var(--cyan-dim);
+  letter-spacing: 1px;
+}
+
+.stat-value.gold { color: var(--gold); text-shadow: 0 0 20px var(--gold-dim); }
+.stat-value.magenta { color: var(--magenta); text-shadow: 0 0 20px var(--magenta-dim); }
+.stat-value.green { color: var(--neon-green); text-shadow: 0 0 20px var(--neon-green-dim); }
+
+.stat-label {
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  letter-spacing: 3px;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  margin-top: 6px;
+}
+
+/* TRADE TERMINAL */
+.trade-terminal {
+  margin-top: 40px;
+  background: rgba(3, 8, 16, 0.8);
+  border: 1px solid var(--panel-border);
+  padding: 12px 16px;
+  max-width: 600px;
+  margin-left: auto;
+  margin-right: auto;
+  text-align: left;
+  position: relative;
+  overflow: hidden;
+  height: 120px;
+}
+
+.trade-terminal::before {
+  content: 'TRADE LOG';
+  position: absolute;
+  top: 4px; right: 8px;
+  font-family: var(--font-mono);
+  font-size: 0.5rem;
+  letter-spacing: 3px;
+  color: var(--text-dim);
+}
+
+.terminal-lines {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  line-height: 1.8;
+  color: var(--text-dim);
+  overflow: hidden;
+  height: 100%;
+}
+
+.terminal-line {
+  white-space: nowrap;
+  animation: terminalFade 0.5s ease-out;
+}
+
+.terminal-line .time { color: var(--text-dim); }
+.terminal-line .buy { color: var(--neon-green); }
+.terminal-line .sell { color: var(--magenta); }
+.terminal-line .pair { color: var(--cyan); }
+.terminal-line .profit { color: var(--gold); }
+
+@keyframes terminalFade {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ═══════ FEATURES SECTION ═══════ */
+.features {
+  padding: 120px 40px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.section-header {
+  text-align: center;
+  margin-bottom: 70px;
+}
+
+.section-tag {
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  letter-spacing: 5px;
+  color: var(--magenta);
+  text-transform: uppercase;
+  margin-bottom: 15px;
+}
+
+.section-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.6rem, 3.5vw, 2.6rem);
+  font-weight: 800;
+  color: #fff;
+  letter-spacing: 1px;
+}
+
+.features-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+}
+
+/* FEATURE CARD — HUD panel style */
+.feature-card {
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  padding: 36px 28px;
+  position: relative;
+  overflow: hidden;
+  transition: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 18px 100%, 0 calc(100% - 18px));
+}
+
+/* Corner accents */
+.feature-card::before,
+.feature-card::after {
+  content: '';
+  position: absolute;
+  width: 12px; height: 12px;
+  border-color: var(--cyan);
+  border-style: solid;
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+
+.feature-card::before {
+  top: 6px; left: 6px;
+  border-width: 1px 0 0 1px;
+}
+
+.feature-card::after {
+  bottom: 6px; right: 6px;
+  border-width: 0 1px 1px 0;
+}
+
+.feature-card:hover::before,
+.feature-card:hover::after { opacity: 1; }
+
+/* Energy border animation on hover */
+.card-border-glow {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+
+.card-border-glow::before {
+  content: '';
+  position: absolute;
+  top: 0; left: -100%;
+  width: 100%; height: 2px;
+  background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+  animation: borderFlowTop 2s linear infinite;
+}
+
+.card-border-glow::after {
+  content: '';
+  position: absolute;
+  bottom: 0; right: -100%;
+  width: 100%; height: 2px;
+  background: linear-gradient(90deg, transparent, var(--magenta), transparent);
+  animation: borderFlowBottom 2s linear infinite;
+}
+
+@keyframes borderFlowTop {
+  0% { left: -100%; }
+  100% { left: 100%; }
+}
+
+@keyframes borderFlowBottom {
+  0% { right: -100%; }
+  100% { right: 100%; }
+}
+
+.feature-card:hover .card-border-glow { opacity: 1; }
+
+.feature-card:hover {
+  border-color: rgba(0, 240, 255, 0.25);
+  background: rgba(10, 22, 40, 0.9);
+  transform: translateY(-6px);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5), 0 0 40px var(--cyan-dim);
+}
+
+/* Grid texture on cards */
+.card-grid-bg {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  background-image:
+    linear-gradient(rgba(0, 240, 255, 0.02) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 240, 255, 0.02) 1px, transparent 1px);
+  background-size: 20px 20px;
+  pointer-events: none;
+}
+
+.feature-icon {
+  width: 48px; height: 48px;
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.feature-icon svg {
+  width: 32px; height: 32px;
+  stroke: var(--cyan);
+  stroke-width: 1.5;
+  fill: none;
+}
+
+.feature-card h3 {
+  font-family: var(--font-display);
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: var(--cyan);
+  margin-bottom: 12px;
+  text-transform: uppercase;
+}
+
+.feature-card p {
+  font-size: 0.95rem;
+  line-height: 1.7;
+  color: rgba(200, 215, 230, 0.6);
+  font-weight: 300;
+  position: relative;
+}
+
+/* ═══════ PERFORMANCE SECTION ═══════ */
+.performance {
+  padding: 120px 40px;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.chart-panel {
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  padding: 30px;
+  position: relative;
+  overflow: hidden;
+}
+
+.chart-panel::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  background-image:
+    linear-gradient(rgba(0, 240, 255, 0.015) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 240, 255, 0.015) 1px, transparent 1px);
+  background-size: 30px 30px;
+  pointer-events: none;
+}
+
+.chart-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+  position: relative;
+}
+
+.chart-title {
+  font-family: var(--font-display);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 3px;
+  color: var(--text);
+  text-transform: uppercase;
+}
+
+.chart-live-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 0.55rem;
+  letter-spacing: 2px;
+  color: var(--neon-green);
+}
+
+.chart-live-badge .dot {
+  width: 5px; height: 5px;
+  background: var(--neon-green);
+  border-radius: 50%;
+  animation: blink 1.5s infinite;
+  box-shadow: 0 0 6px var(--neon-green);
+}
+
+#tradingChart {
+  width: 100%;
+  height: 280px;
+  display: block;
+  cursor: crosshair;
+}
+
+.chart-tooltip {
+  position: absolute;
+  background: rgba(3, 8, 16, 0.95);
+  border: 1px solid var(--cyan);
+  padding: 8px 14px;
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  color: var(--cyan);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s;
+  z-index: 10;
+  letter-spacing: 1px;
+  white-space: nowrap;
+}
+
+.perf-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 20px;
+  margin-top: 24px;
+}
+
+.perf-stat {
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  padding: 22px 16px;
+  text-align: center;
+  clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+  transition: all 0.3s;
+  cursor: pointer;
+}
+
+.perf-stat:hover {
+  border-color: var(--cyan-dim);
+  background: rgba(10, 22, 40, 0.9);
+  box-shadow: 0 0 20px var(--cyan-dim);
+}
+
+.perf-stat .val {
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+  font-weight: 800;
+  color: var(--cyan);
+}
+
+.perf-stat .val.gold { color: var(--gold); }
+.perf-stat .val.magenta { color: var(--magenta); }
+.perf-stat .val.green { color: var(--neon-green); }
+
+.perf-stat .lbl {
+  font-family: var(--font-mono);
+  font-size: 0.55rem;
+  letter-spacing: 2px;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  margin-top: 6px;
+}
+
+/* ═══════ CTA SECTION ═══════ */
+.cta-section {
+  padding: 140px 40px;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.cta-section::before {
+  content: '';
+  position: absolute;
+  top: 50%; left: 50%;
+  width: 800px; height: 800px;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle, rgba(0, 240, 255, 0.08) 0%, transparent 60%);
+  pointer-events: none;
+  animation: portalPulse 4s ease-in-out infinite;
+}
+
+@keyframes portalPulse {
+  0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: 0.6; }
+  50% { transform: translate(-50%, -50%) scale(1.15); opacity: 1; }
+}
+
+.cta-section h2 {
+  font-family: var(--font-display);
+  font-size: clamp(1.8rem, 4vw, 3.2rem);
+  font-weight: 900;
+  color: #fff;
+  margin-bottom: 20px;
+  position: relative;
+  letter-spacing: 1px;
+}
+
+.cta-section .cta-desc {
+  font-size: 1.05rem;
+  color: rgba(200, 215, 230, 0.6);
+  max-width: 500px;
+  margin: 0 auto 30px;
+  font-weight: 300;
+  position: relative;
+}
+
+.cta-btn-wrap {
+  position: relative;
+  display: inline-block;
+  margin-bottom: 35px;
+}
+
+.cta-main-btn {
+  font-family: var(--font-display);
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 3px;
+  padding: 20px 55px;
+  background: linear-gradient(135deg, var(--cyan), #0088ff);
+  border: none;
+  color: var(--dark-1);
+  cursor: pointer;
+  text-transform: uppercase;
+  clip-path: polygon(18px 0, 100% 0, calc(100% - 18px) 100%, 0 100%);
+  transition: all 0.3s;
+  position: relative;
+  overflow: hidden;
+}
+
+.cta-main-btn::before {
+  content: '';
+  position: absolute;
+  top: 0; left: -100%;
+  width: 200%; height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+  transition: left 0.6s;
+}
+
+.cta-main-btn:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 15px 50px rgba(0, 240, 255, 0.5);
+}
+
+.cta-main-btn:hover::before { left: 100%; }
+
+.cta-countdown {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--text-dim);
+  letter-spacing: 2px;
+  margin-bottom: 30px;
+  position: relative;
+}
+
+.cta-countdown .timer {
+  color: var(--gold);
+  font-weight: 700;
+}
+
+.trust-badges {
+  display: flex;
+  justify-content: center;
+  gap: 30px;
+  flex-wrap: wrap;
+  position: relative;
+}
+
+.trust-badge {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  letter-spacing: 1px;
+  color: var(--text-dim);
+}
+
+.trust-badge svg {
+  width: 16px; height: 16px;
+  stroke: var(--neon-green);
+  stroke-width: 2;
+  fill: none;
+}
+
+/* ═══════ FOOTER ═══════ */
+footer.site-footer {
+  padding: 50px 40px 30px;
+  border-top: 1px solid var(--panel-border);
+  position: relative;
+}
+
+.footer-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 40px;
+  max-width: 1200px;
+  margin: 0 auto 40px;
+}
+
+.footer-col h4 {
+  font-family: var(--font-display);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 3px;
+  color: var(--cyan);
+  text-transform: uppercase;
+  margin-bottom: 16px;
+}
+
+.footer-col a, .footer-col span {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--text-dim);
+  text-decoration: none;
+  margin-bottom: 8px;
+  transition: color 0.3s;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+}
+
+.footer-col a:hover { color: var(--cyan); }
+
+.footer-live-data {
+  display: flex;
+  justify-content: center;
+  gap: 40px;
+  padding: 20px 0;
+  border-top: 1px solid var(--panel-border);
+  flex-wrap: wrap;
+}
+
+.live-data-item {
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  letter-spacing: 1px;
+  color: var(--text-dim);
+}
+
+.live-data-item .value {
+  color: var(--cyan);
+  font-weight: 700;
+}
+
+.live-data-item .value.green { color: var(--neon-green); }
+
+.footer-bottom {
+  text-align: center;
+  padding-top: 20px;
+}
+
+.footer-bottom p {
+  font-family: var(--font-mono);
+  font-size: 0.55rem;
+  letter-spacing: 3px;
+  color: rgba(200, 215, 230, 0.2);
+}
+
+/* ═══════ REVEAL ANIMATIONS ═══════ */
+.reveal {
+  opacity: 0;
+  transform: translateY(35px);
+  transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1), transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.reveal.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ═══════ EASTER EGG OVERLAY ═══════ */
+.easter-egg {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  background: rgba(0, 0, 0, 0.9);
+  z-index: 99998;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.easter-egg.active { display: flex; }
+
+.easter-egg h2 {
+  font-family: var(--font-display);
+  font-size: 2rem;
+  color: var(--gold);
+  letter-spacing: 5px;
+  text-shadow: 0 0 30px var(--gold-dim);
+}
+
+.easter-egg p {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--text);
+}
+
+/* ═══════ REDUCED MOTION ═══════ */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .scan-line, .screen-flicker { display: none; }
+  #data-rain { display: none; }
+}
+
+/* ═══════ RESPONSIVE — TABLET ═══════ */
+@media (max-width: 1024px) {
+  .features-grid { grid-template-columns: repeat(2, 1fr); }
+  .perf-stats { grid-template-columns: repeat(2, 1fr); }
+  .footer-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* ═══════ RESPONSIVE — MOBILE ═══════ */
+@media (max-width: 768px) {
+  body { cursor: auto; }
+  .cursor-dot, .cursor-ring, .cursor-crosshair { display: none; }
+
+  header.navbar { padding: 0 20px; height: 60px; }
+  .hamburger { display: flex; }
+  nav ul { display: none; }
+  .nav-btn { display: none; }
+  .system-status { display: none; }
+  .nav-center { display: none; }
+
+  .hero { padding: 100px 20px 60px; }
+  .hero h1 { font-size: clamp(1.8rem, 8vw, 2.8rem); }
+  .hero-subtitle { font-size: 0.85rem; }
+  .live-stats { gap: 20px; }
+  .stat-value { font-size: 1.3rem; }
+  .trade-terminal { height: 90px; }
+
+  .features, .performance { padding: 80px 20px; }
+  .features-grid { grid-template-columns: 1fr; }
+  .perf-stats { grid-template-columns: 1fr; }
+  #tradingChart { height: 200px; }
+
+  .cta-section { padding: 80px 20px; }
+  .cta-main-btn { padding: 16px 35px; font-size: 0.7rem; }
+
+  .footer-grid { grid-template-columns: 1fr 1fr; gap: 20px; }
+  .footer-live-data { gap: 15px; flex-direction: column; align-items: center; }
+
+  .trust-badges { gap: 15px; }
+}
+
+@media (max-width: 375px) {
+  .hero-buttons { flex-direction: column; align-items: center; }
+  .footer-grid { grid-template-columns: 1fr; }
+}
+
+/* ═══════ ULTRA-WIDE ═══════ */
+@media (min-width: 1440px) {
+  .features, .performance { max-width: 1300px; }
+}
+</style>
+</head>
+<body>
+
+<!-- LOADING SCREEN -->
+<div class="loading-screen" id="loadingScreen">
+  <div class="loading-logo">NEXUS AI</div>
+  <div class="loading-bar-container"></div>
+  <div class="loading-text">SYSTEM BOOT SEQUENCE</div>
+  <div class="loading-percent" id="loadingPercent">0%</div>
+  <div class="loading-status" id="loadingStatus">
+    Initializing neural engine...<br>
+    Connecting to exchanges...
+  </div>
+</div>
+
+<!-- CUSTOM CURSOR -->
+<div class="cursor-dot" id="cursorDot"></div>
+<div class="cursor-ring" id="cursorRing"></div>
+<div class="cursor-crosshair" id="cursorCross"></div>
+
+<!-- SCROLL PROGRESS -->
+<div class="scroll-progress" id="scrollProgress"></div>
+
+<!-- 3D CANVAS -->
+<div id="scene-container"></div>
+
+<!-- DATA RAIN -->
+<canvas id="data-rain"></canvas>
+
+<!-- OVERLAYS -->
+<div class="scanlines"></div>
+<div class="scan-line"></div>
+<div class="screen-flicker" id="screenFlicker"></div>
+
+<!-- EASTER EGG -->
+<div class="easter-egg" id="easterEgg">
+  <h2>GOD MODE ACTIVATED</h2>
+  <p>// You found the secret. The AI sees everything.</p>
+</div>
+
+<div class="content">
+
+  <!-- NAVBAR -->
+  <header class="navbar">
+    <a class="logo" href="#">
+      <span class="logo-text">NEXUS</span>
+      <span class="logo-sub">AUTONOMOUS TRADING AI</span>
+    </a>
+
+    <div class="nav-center">
+      <div class="system-status">
+        <span class="status-dot"></span>
+        SYSTEM ONLINE
+      </div>
+    </div>
+
+    <div class="nav-right">
+      <nav>
+        <ul>
+          <li><a href="#features">Tecnologia</a></li>
+          <li><a href="#performance">Performance</a></li>
+          <li><a href="#cta">Acesso</a></li>
+        </ul>
+      </nav>
+      <button class="nav-btn" onclick="document.getElementById('cta').scrollIntoView({behavior:'smooth'})">Iniciar</button>
+      <button class="hamburger" id="hamburger" aria-label="Menu">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </header>
+
+  <!-- MOBILE MENU -->
+  <div class="mobile-menu" id="mobileMenu">
+    <a href="#features">Tecnologia</a>
+    <a href="#performance">Performance</a>
+    <a href="#cta">Acesso</a>
+  </div>
+
+  <!-- HERO SECTION -->
+  <section class="hero" id="hero">
+    <div class="hero-content">
+      <div class="hero-badge reveal">
+        <span class="dot"></span>
+        Sistema Ativo — Operando em tempo real
+      </div>
+
+      <h1 class="reveal" style="transition-delay:0.1s">
+        Trading autônomo<br>movido por <span class="glitch-text gradient-text" data-text="inteligência artificial">inteligência artificial</span>
+      </h1>
+
+      <div class="hero-subtitle reveal" style="transition-delay:0.2s">
+        <span id="typingText"></span><span class="typing-cursor"></span>
+      </div>
+
+      <div class="hero-buttons reveal" style="transition-delay:0.3s">
+        <button class="btn-primary" onclick="document.getElementById('cta').scrollIntoView({behavior:'smooth'})">Acessar Plataforma</button>
+        <button class="btn-secondary">Ver Demo ao Vivo</button>
+      </div>
+
+      <div class="live-stats reveal" style="transition-delay:0.4s">
+        <div class="stat-item">
+          <div class="stat-value" id="statProfit">+847%</div>
+          <div class="stat-label">Retorno Anual</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-value gold" id="statTrades">2.4M</div>
+          <div class="stat-label">Trades Executados</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-value green" id="statUptime">99.97%</div>
+          <div class="stat-label">Uptime</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-value magenta" id="statLatency">0.3ms</div>
+          <div class="stat-label">Latência</div>
+        </div>
+      </div>
+
+      <div class="trade-terminal reveal" style="transition-delay:0.5s">
+        <div class="terminal-lines" id="terminalLines"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FEATURES SECTION -->
+  <section class="features" id="features">
+    <div class="section-header reveal">
+      <div class="section-tag">// Core Systems</div>
+      <h2 class="section-title">Tecnologia de Ponta</h2>
+    </div>
+    <div class="features-grid">
+
+      <div class="feature-card reveal" style="transition-delay:0.05s">
+        <div class="card-grid-bg"></div>
+        <div class="card-border-glow"></div>
+        <div class="feature-icon">
+          <svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="4" /><circle cx="16" cy="16" r="10" stroke-dasharray="4 3" /><line x1="16" y1="2" x2="16" y2="8" /><line x1="16" y1="24" x2="16" y2="30" /><line x1="2" y1="16" x2="8" y2="16" /><line x1="24" y1="16" x2="30" y2="16" /><line x1="6" y1="6" x2="10" y2="10" /><line x1="22" y1="22" x2="26" y2="26" /><line x1="26" y1="6" x2="22" y2="10" /><line x1="10" y1="22" x2="6" y2="26" /></svg>
+        </div>
+        <h3>Neural Engine</h3>
+        <p>Rede neural com 12 bilhoes de parametros treinada em 15 anos de dados de mercado. Reconhece padroes invisiveis ao olho humano.</p>
+      </div>
+
+      <div class="feature-card reveal" style="transition-delay:0.12s">
+        <div class="card-grid-bg"></div>
+        <div class="card-border-glow"></div>
+        <div class="feature-icon">
+          <svg viewBox="0 0 32 32"><polygon points="16,2 20,12 16,10 12,12" /><line x1="16" y1="12" x2="16" y2="30" /><line x1="10" y1="18" x2="16" y2="14" /><line x1="22" y1="18" x2="16" y2="14" /><line x1="8" y1="24" x2="16" y2="18" /><line x1="24" y1="24" x2="16" y2="18" /><circle cx="16" cy="12" r="2" /></svg>
+        </div>
+        <h3>HFT Module</h3>
+        <p>Execucao de ordens em 0.3ms via co-location nos servidores da B3. Velocidade e a vantagem competitiva definitiva.</p>
+      </div>
+
+      <div class="feature-card reveal" style="transition-delay:0.19s">
+        <div class="card-grid-bg"></div>
+        <div class="card-border-glow"></div>
+        <div class="feature-icon">
+          <svg viewBox="0 0 32 32"><path d="M16 4 L26 10 L26 22 L16 28 L6 22 L6 10 Z" /><path d="M16 10 L22 13 L22 19 L16 22 L10 19 L10 13 Z" /><line x1="16" y1="4" x2="16" y2="10" /><line x1="26" y1="10" x2="22" y2="13" /><line x1="6" y1="10" x2="10" y2="13" /></svg>
+        </div>
+        <h3>Risk Shield</h3>
+        <p>Sistema de gestao de risco em 7 camadas. Stop loss dinamico, hedge automatico e limitacao de drawdown em tempo real.</p>
+      </div>
+
+      <div class="feature-card reveal" style="transition-delay:0.26s">
+        <div class="card-grid-bg"></div>
+        <div class="card-border-glow"></div>
+        <div class="feature-icon">
+          <svg viewBox="0 0 32 32"><circle cx="16" cy="8" r="4" /><path d="M8 8 Q8 24 16 28 Q24 24 24 8" stroke-dasharray="3 2" /><line x1="16" y1="12" x2="16" y2="22" /><circle cx="16" cy="22" r="2" /><line x1="4" y1="14" x2="10" y2="14" /><line x1="22" y1="14" x2="28" y2="14" /></svg>
+        </div>
+        <h3>Quantum Signal</h3>
+        <p>Analise de sentimento de 50+ fontes de dados simultaneas. Noticias, redes sociais e fluxo institucional em milissegundos.</p>
+      </div>
+
+      <div class="feature-card reveal" style="transition-delay:0.33s">
+        <div class="card-grid-bg"></div>
+        <div class="card-border-glow"></div>
+        <div class="feature-icon">
+          <svg viewBox="0 0 32 32"><rect x="4" y="10" width="8" height="12" rx="1" /><rect x="20" y="10" width="8" height="12" rx="1" /><line x1="12" y1="14" x2="20" y2="14" /><line x1="12" y1="18" x2="20" y2="18" /><circle cx="8" cy="14" r="1.5" /><circle cx="24" cy="18" r="1.5" /><line x1="8" y1="6" x2="8" y2="10" /><line x1="24" y1="6" x2="24" y2="10" /></svg>
+        </div>
+        <h3>Multi-Exchange</h3>
+        <p>Conectado a 12 exchanges globais simultaneamente. Arbitragem cross-market e diversificacao geografica automatica.</p>
+      </div>
+
+      <div class="feature-card reveal" style="transition-delay:0.4s">
+        <div class="card-grid-bg"></div>
+        <div class="card-border-glow"></div>
+        <div class="feature-icon">
+          <svg viewBox="0 0 32 32"><rect x="4" y="4" width="24" height="18" rx="2" fill="none" /><line x1="4" y1="8" x2="28" y2="8" /><polyline points="8,14 12,12 16,16 20,11 24,15" /><line x1="14" y1="26" x2="18" y2="26" /><line x1="16" y1="22" x2="16" y2="26" /></svg>
+        </div>
+        <h3>Live Dashboard</h3>
+        <p>Painel holografico com todas as metricas em tempo real. Acompanhe cada operacao do seu celular, tablet ou desktop.</p>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- PERFORMANCE SECTION -->
+  <section class="performance" id="performance">
+    <div class="section-header reveal">
+      <div class="section-tag">// Performance Log</div>
+      <h2 class="section-title">Resultados dos Ultimos 12 Meses</h2>
+    </div>
+
+    <div class="chart-panel reveal">
+      <div class="chart-header">
+        <span class="chart-title">Portfolio Growth — BTC/USD</span>
+        <span class="chart-live-badge"><span class="dot"></span>LIVE FEED</span>
+      </div>
+      <canvas id="tradingChart"></canvas>
+      <div class="chart-tooltip" id="chartTooltip"></div>
+    </div>
+
+    <div class="perf-stats">
+      <div class="perf-stat reveal" style="transition-delay:0.05s">
+        <div class="val" id="perfWinRate">94.2%</div>
+        <div class="lbl">Win Rate</div>
+      </div>
+      <div class="perf-stat reveal" style="transition-delay:0.12s">
+        <div class="val gold" id="perfRR">3.7:1</div>
+        <div class="lbl">Risk/Reward</div>
+      </div>
+      <div class="perf-stat reveal" style="transition-delay:0.19s">
+        <div class="val magenta" id="perfDD">-4.2%</div>
+        <div class="lbl">Max Drawdown</div>
+      </div>
+      <div class="perf-stat reveal" style="transition-delay:0.26s">
+        <div class="val green" id="perfSharpe">2.84</div>
+        <div class="lbl">Sharpe Ratio</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA SECTION -->
+  <section class="cta-section" id="cta">
+    <h2 class="reveal">Pronto para o futuro<br>do trading?</h2>
+    <p class="cta-desc reveal" style="transition-delay:0.1s">Junte-se a mais de 12.000 traders que ja operam com inteligencia artificial.</p>
+    <div class="cta-btn-wrap reveal" style="transition-delay:0.2s">
+      <button class="cta-main-btn">Comecar Agora — Gratis por 14 dias</button>
+    </div>
+    <div class="cta-countdown reveal" style="transition-delay:0.25s">
+      Proxima vaga em <span class="timer" id="ctaTimer">2:47:33</span>
+    </div>
+    <div class="trust-badges reveal" style="transition-delay:0.3s">
+      <div class="trust-badge">
+        <svg viewBox="0 0 24 24"><path d="M12 2L3 7v5c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-9-5z" /></svg>
+        SSL Encrypted
+      </div>
+      <div class="trust-badge">
+        <svg viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z" /></svg>
+        CVM Regulamentado
+      </div>
+      <div class="trust-badge">
+        <svg viewBox="0 0 24 24"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5s-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5z" /></svg>
+        12,847 Usuarios
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer class="site-footer">
+    <div class="footer-grid">
+      <div class="footer-col">
+        <h4>Plataforma</h4>
+        <a href="#">Trading Bot</a>
+        <a href="#">Analise IA</a>
+        <a href="#">Risk Manager</a>
+        <a href="#">API Access</a>
+      </div>
+      <div class="footer-col">
+        <h4>Recursos</h4>
+        <a href="#">Documentacao</a>
+        <a href="#">Blog</a>
+        <a href="#">Changelog</a>
+        <a href="#">Status</a>
+      </div>
+      <div class="footer-col">
+        <h4>Empresa</h4>
+        <a href="#">Sobre</a>
+        <a href="#">Carreiras</a>
+        <a href="#">Contato</a>
+        <a href="#">Imprensa</a>
+      </div>
+      <div class="footer-col">
+        <h4>Legal</h4>
+        <a href="#">Termos</a>
+        <a href="#">Privacidade</a>
+        <a href="#">Compliance</a>
+        <a href="#">Regulamentacao</a>
+      </div>
+    </div>
+
+    <div class="footer-live-data" id="footerLiveData">
+      <div class="live-data-item">BTC/USD <span class="value" id="footerBtc">$67,432.18</span></div>
+      <div class="live-data-item">ETH/USD <span class="value" id="footerEth">$3,521.47</span></div>
+      <div class="live-data-item">SERVER <span class="value green" id="footerServer">ONLINE</span></div>
+      <div class="live-data-item">UTC <span class="value" id="footerUtc">--:--:--</span></div>
+      <div class="live-data-item">LATENCY <span class="value" id="footerLatency">0.31ms</span></div>
+    </div>
+
+    <div class="footer-bottom">
+      <p>&copy; 2026 NEXUS AI v4.7.2-stable — All Systems Operational</p>
+    </div>
+  </footer>
+
+</div>
+
+<script>
+// ═══════════════════════════════════════════════
+//  NEXUS AI — COMPLETE JAVASCRIPT ENGINE
+// ═══════════════════════════════════════════════
+
+// ── LOADING SCREEN ──
+(function() {
+  const loadingScreen = document.getElementById('loadingScreen');
+  const loadingPercent = document.getElementById('loadingPercent');
+  const loadingStatus = document.getElementById('loadingStatus');
+  const statuses = [
+    'Initializing neural engine...',
+    'Loading market data...',
+    'Connecting to exchanges...',
+    'Calibrating risk parameters...',
+    'Syncing trading algorithms...',
+    'System ready.'
+  ];
+  let pct = 0;
+  const interval = setInterval(() => {
+    pct += Math.random() * 8 + 2;
+    if (pct >= 100) pct = 100;
+    loadingPercent.textContent = Math.floor(pct) + '%';
+    const si = Math.min(Math.floor(pct / 20), statuses.length - 1);
+    loadingStatus.innerHTML = statuses.slice(0, si + 1).join('<br>');
+    if (pct >= 100) {
+      clearInterval(interval);
+      setTimeout(() => {
+        loadingScreen.classList.add('hidden');
+        setTimeout(() => loadingScreen.style.display = 'none', 800);
+      }, 400);
+    }
+  }, 80);
+})();
+
+// ── CUSTOM CURSOR ──
+const cursorDot = document.getElementById('cursorDot');
+const cursorRing = document.getElementById('cursorRing');
+const cursorCross = document.getElementById('cursorCross');
+let cx = 0, cy = 0, dx = 0, dy = 0;
+
+document.addEventListener('mousemove', e => {
+  cx = e.clientX; cy = e.clientY;
+  cursorDot.style.left = cx + 'px';
+  cursorDot.style.top = cy + 'px';
+  cursorCross.style.left = cx + 'px';
+  cursorCross.style.top = cy + 'px';
+});
+
+function animateCursor() {
+  dx += (cx - dx) * 0.15;
+  dy += (cy - dy) * 0.15;
+  cursorRing.style.left = dx + 'px';
+  cursorRing.style.top = dy + 'px';
+  requestAnimationFrame(animateCursor);
+}
+animateCursor();
+
+document.querySelectorAll('a, button, .feature-card, .perf-stat, .nav-btn, .hamburger').forEach(el => {
+  el.addEventListener('mouseenter', () => document.body.classList.add('cursor-hover'));
+  el.addEventListener('mouseleave', () => document.body.classList.remove('cursor-hover'));
+});
+
+// ── SCROLL PROGRESS ──
+const scrollProgress = document.getElementById('scrollProgress');
+window.addEventListener('scroll', () => {
+  const h = document.documentElement.scrollHeight - window.innerHeight;
+  const pct = h > 0 ? (window.scrollY / h) * 100 : 0;
+  scrollProgress.style.width = pct + '%';
+}, { passive: true });
+
+// ── HAMBURGER MENU ──
+const hamburger = document.getElementById('hamburger');
+const mobileMenu = document.getElementById('mobileMenu');
+hamburger.addEventListener('click', () => {
+  hamburger.classList.toggle('active');
+  mobileMenu.classList.toggle('active');
+});
+mobileMenu.querySelectorAll('a').forEach(a => {
+  a.addEventListener('click', () => {
+    hamburger.classList.remove('active');
+    mobileMenu.classList.remove('active');
+  });
+});
+
+// ── THREE.JS 3D SCENE ──
+const container = document.getElementById('scene-container');
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 2000);
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setClearColor(0x030810, 1);
+container.appendChild(renderer.domElement);
+camera.position.set(0, 2, 55);
+
+// Device capability detection
+const isMobile = window.innerWidth < 768;
+const isLowEnd = isMobile || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4);
+const qualityMultiplier = isLowEnd ? 0.4 : 1;
+
+// ── STARFIELD ──
+const starCount = Math.floor(2500 * qualityMultiplier);
+const starGeo = new THREE.BufferGeometry();
+const starPositions = new Float32Array(starCount * 3);
+for (let i = 0; i < starCount; i++) {
+  starPositions[i * 3] = (Math.random() - 0.5) * 900;
+  starPositions[i * 3 + 1] = (Math.random() - 0.5) * 900;
+  starPositions[i * 3 + 2] = (Math.random() - 0.5) * 900;
+}
+starGeo.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
+const starMat = new THREE.PointsMaterial({ color: 0x6699cc, size: 1.0, transparent: true, opacity: 0.6, sizeAttenuation: true });
+const stars = new THREE.Points(starGeo, starMat);
+scene.add(stars);
+
+// ── CENTRAL ORB (AI Core) ──
+// Outer wireframe
+const orbOuterGeo = new THREE.IcosahedronGeometry(6, 2);
+const orbOuterMat = new THREE.MeshBasicMaterial({ color: 0x00f0ff, wireframe: true, transparent: true, opacity: 0.12 });
+const orbOuter = new THREE.Mesh(orbOuterGeo, orbOuterMat);
+scene.add(orbOuter);
+
+// Inner solid with fresnel-like effect
+const orbInnerGeo = new THREE.IcosahedronGeometry(4.5, 3);
+const orbInnerMat = new THREE.ShaderMaterial({
+  uniforms: {
+    uTime: { value: 0 },
+    uColor1: { value: new THREE.Color(0x00f0ff) },
+    uColor2: { value: new THREE.Color(0xff00aa) },
+    uOpacity: { value: 0.25 }
+  },
+  vertexShader: `
+    varying vec3 vNormal;
+    varying vec3 vPosition;
+    void main() {
+      vNormal = normalize(normalMatrix * normal);
+      vPosition = position;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }
+  `,
+  fragmentShader: `
+    uniform float uTime;
+    uniform vec3 uColor1;
+    uniform vec3 uColor2;
+    uniform float uOpacity;
+    varying vec3 vNormal;
+    varying vec3 vPosition;
+    void main() {
+      float fresnel = pow(1.0 - abs(dot(vNormal, vec3(0.0, 0.0, 1.0))), 2.5);
+      vec3 color = mix(uColor1, uColor2, fresnel + sin(uTime) * 0.2);
+      gl_FragColor = vec4(color, fresnel * uOpacity);
+    }
+  `,
+  transparent: true,
+  side: THREE.DoubleSide
+});
+const orbInner = new THREE.Mesh(orbInnerGeo, orbInnerMat);
+scene.add(orbInner);
+
+// Core glow sprites (multi-layered)
+function createGlowSprite(size, color, opacity) {
+  const c = document.createElement('canvas');
+  c.width = 128; c.height = 128;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+  g.addColorStop(0, color.replace(')', ',' + opacity + ')').replace('rgb', 'rgba'));
+  g.addColorStop(0.4, color.replace(')', ',0.05)').replace('rgb', 'rgba'));
+  g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 128, 128);
+  const tex = new THREE.CanvasTexture(c);
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, opacity: opacity, blending: THREE.AdditiveBlending }));
+  sprite.scale.set(size, size, 1);
+  return sprite;
+}
+
+const glowCyan = createGlowSprite(35, 'rgb(0, 240, 255)', 0.35);
+scene.add(glowCyan);
+const glowMagenta = createGlowSprite(25, 'rgb(255, 0, 170)', 0.15);
+scene.add(glowMagenta);
+const glowWhite = createGlowSprite(18, 'rgb(255, 255, 255)', 0.1);
+scene.add(glowWhite);
+
+// ── ORBITAL RINGS ──
+function createRing(radius, color, opacity, segments) {
+  const geo = new THREE.RingGeometry(radius - 0.04, radius + 0.04, segments || 128);
+  const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity, side: THREE.DoubleSide });
+  return new THREE.Mesh(geo, mat);
+}
+
+const ring1 = createRing(10, 0x00f0ff, 0.18);
+ring1.rotation.x = Math.PI * 0.5;
+scene.add(ring1);
+
+const ring2 = createRing(14, 0xff00aa, 0.1);
+ring2.rotation.x = Math.PI * 0.3;
+ring2.rotation.z = Math.PI * 0.2;
+scene.add(ring2);
+
+const ring3 = createRing(18, 0xffd700, 0.06);
+ring3.rotation.x = Math.PI * 0.7;
+ring3.rotation.z = Math.PI * 0.5;
+scene.add(ring3);
+
+// ── ELECTRON PARTICLES (orbiting the orb) ──
+const electronCount = Math.floor(60 * qualityMultiplier);
+const electrons = [];
+for (let i = 0; i < electronCount; i++) {
+  const geo = new THREE.SphereGeometry(0.12 + Math.random() * 0.15, 6, 6);
+  const color = Math.random() > 0.5 ? 0x00f0ff : 0xff00aa;
+  const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.7 });
+  const mesh = new THREE.Mesh(geo, mat);
+  const radius = 7 + Math.random() * 14;
+  const speed = 0.2 + Math.random() * 0.6;
+  const tiltX = Math.random() * Math.PI;
+  const tiltZ = Math.random() * Math.PI;
+  const phase = Math.random() * Math.PI * 2;
+  electrons.push({ mesh, radius, speed, tiltX, tiltZ, phase });
+  scene.add(mesh);
+}
+
+// ── FLOATING PARTICLES (data nodes) with variable sizes ──
+const particleCount = Math.floor(180 * qualityMultiplier);
+const pGeo = new THREE.BufferGeometry();
+const pPositions = new Float32Array(particleCount * 3);
+const pColors = new Float32Array(particleCount * 3);
+const pSizes = new Float32Array(particleCount);
+const pSpeeds = [];
+
+for (let i = 0; i < particleCount; i++) {
+  const theta = Math.random() * Math.PI * 2;
+  const phi = Math.random() * Math.PI;
+  const r = 10 + Math.random() * 30;
+  pPositions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+  pPositions[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta);
+  pPositions[i * 3 + 2] = r * Math.cos(phi);
+  const c = Math.random() > 0.6 ? new THREE.Color(0x00f0ff) : (Math.random() > 0.5 ? new THREE.Color(0xff00aa) : new THREE.Color(0xffd700));
+  pColors[i * 3] = c.r; pColors[i * 3 + 1] = c.g; pColors[i * 3 + 2] = c.b;
+  pSizes[i] = 0.5 + Math.random() * 2.5;
+  pSpeeds.push(0.001 + Math.random() * 0.006);
+}
+pGeo.setAttribute('position', new THREE.BufferAttribute(pPositions, 3));
+pGeo.setAttribute('color', new THREE.BufferAttribute(pColors, 3));
+
+const pMat = new THREE.PointsMaterial({
+  size: 1.5,
+  transparent: true,
+  opacity: 0.55,
+  vertexColors: true,
+  sizeAttenuation: true,
+  blending: THREE.AdditiveBlending
+});
+const particlesObj = new THREE.Points(pGeo, pMat);
+scene.add(particlesObj);
+
+// ── DATA STREAMS (fast traveling particles) ──
+const streamCount = Math.floor(30 * qualityMultiplier);
+const streamGeo = new THREE.BufferGeometry();
+const streamPos = new Float32Array(streamCount * 3);
+const streamVel = [];
+for (let i = 0; i < streamCount; i++) {
+  streamPos[i * 3] = (Math.random() - 0.5) * 80;
+  streamPos[i * 3 + 1] = (Math.random() - 0.5) * 80;
+  streamPos[i * 3 + 2] = (Math.random() - 0.5) * 80;
+  streamVel.push({
+    x: (Math.random() - 0.5) * 0.8,
+    y: (Math.random() - 0.5) * 0.8,
+    z: (Math.random() - 0.5) * 0.8
+  });
+}
+streamGeo.setAttribute('position', new THREE.BufferAttribute(streamPos, 3));
+const streamMat = new THREE.PointsMaterial({ color: 0x00f0ff, size: 0.8, transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, sizeAttenuation: true });
+const dataStreams = new THREE.Points(streamGeo, streamMat);
+scene.add(dataStreams);
+
+// ── TRON GRID ──
+if (!isMobile) {
+  const gridGeo = new THREE.PlaneGeometry(200, 200, 40, 40);
+  const gridMat = new THREE.MeshBasicMaterial({ color: 0x00f0ff, wireframe: true, transparent: true, opacity: 0.03 });
+  const grid = new THREE.Mesh(gridGeo, gridMat);
+  grid.rotation.x = -Math.PI / 2;
+  grid.position.y = -30;
+  scene.add(grid);
+}
+
+// ── NEBULA BACKGROUND ──
+if (!isMobile) {
+  const nebCanvas = document.createElement('canvas');
+  nebCanvas.width = 512; nebCanvas.height = 512;
+  const nebCtx = nebCanvas.getContext('2d');
+  const nebG = nebCtx.createRadialGradient(256, 256, 0, 256, 256, 256);
+  nebG.addColorStop(0, 'rgba(0, 100, 200, 0.08)');
+  nebG.addColorStop(0.3, 'rgba(120, 0, 200, 0.04)');
+  nebG.addColorStop(0.6, 'rgba(0, 200, 255, 0.02)');
+  nebG.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  nebCtx.fillStyle = nebG;
+  nebCtx.fillRect(0, 0, 512, 512);
+  const nebTex = new THREE.CanvasTexture(nebCanvas);
+  const nebSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: nebTex, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending }));
+  nebSprite.scale.set(250, 250, 1);
+  nebSprite.position.set(50, 30, -200);
+  scene.add(nebSprite);
+}
+
+// ── MOUSE + SCROLL TRACKING ──
+let mouseX = 0, mouseY = 0, targetMX = 0, targetMY = 0;
+let scrollY = 0, scrollSpeed = 0, prevScrollY = 0;
+let orbHoverIntensity = 0;
+
+document.addEventListener('mousemove', e => {
+  mouseX = (e.clientX / window.innerWidth) * 2 - 1;
+  mouseY = -(e.clientY / window.innerHeight) * 2 + 1;
+});
+
+window.addEventListener('scroll', () => {
+  scrollY = window.scrollY;
+  scrollSpeed = Math.abs(scrollY - prevScrollY);
+  prevScrollY = scrollY;
+}, { passive: true });
+
+// Orb hover from feature cards
+document.querySelectorAll('.feature-card').forEach(card => {
+  card.addEventListener('mouseenter', () => { orbHoverIntensity = 1; });
+  card.addEventListener('mouseleave', () => { orbHoverIntensity = 0; });
+});
+
+// ── ANIMATION LOOP ──
+const clock = new THREE.Clock();
+
+function animate() {
+  requestAnimationFrame(animate);
+  const t = clock.getElapsedTime();
+  const delta = clock.getDelta();
+
+  // Smooth mouse follow
+  targetMX += (mouseX - targetMX) * 0.03;
+  targetMY += (mouseY - targetMY) * 0.03;
+
+  // Camera parallax
+  camera.position.x = targetMX * 8;
+  camera.position.y = 2 + targetMY * 5;
+  camera.lookAt(0, 0, 0);
+
+  // Scroll-based camera Z
+  const scrollFactor = scrollY * 0.005;
+  camera.position.z = 55 + scrollFactor * 2;
+
+  // Orb rotation
+  orbOuter.rotation.x = t * 0.12;
+  orbOuter.rotation.y = t * 0.18;
+  orbInner.rotation.x = -t * 0.15;
+  orbInner.rotation.z = t * 0.12;
+
+  // Orb pulse (stronger on card hover)
+  const hoverPulse = 1 + orbHoverIntensity * 0.15;
+  const basePulse = 1 + Math.sin(t * 2) * 0.04;
+  const totalPulse = basePulse * hoverPulse;
+  orbOuter.scale.setScalar(totalPulse);
+  orbInner.scale.setScalar(totalPulse * 0.95);
+
+  // Fresnel shader time
+  orbInnerMat.uniforms.uTime.value = t;
+  orbInnerMat.uniforms.uOpacity.value = 0.2 + orbHoverIntensity * 0.15;
+
+  // Glow pulse
+  glowCyan.material.opacity = 0.25 + Math.sin(t * 1.5) * 0.1 + orbHoverIntensity * 0.15;
+  glowMagenta.material.opacity = 0.1 + Math.sin(t * 2) * 0.05;
+  const glowScale = 35 + Math.sin(t * 1.2) * 3 + orbHoverIntensity * 8;
+  glowCyan.scale.set(glowScale, glowScale, 1);
+
+  // Rings rotation
+  ring1.rotation.z = t * 0.25;
+  ring2.rotation.z = -t * 0.18;
+  ring3.rotation.z = t * 0.12;
+  ring3.rotation.x = Math.PI * 0.7 + Math.sin(t * 0.3) * 0.15;
+
+  // Electron orbits
+  for (const e of electrons) {
+    const angle = t * e.speed + e.phase;
+    const x = e.radius * Math.cos(angle);
+    const y = e.radius * Math.sin(angle) * Math.cos(e.tiltX);
+    const z = e.radius * Math.sin(angle) * Math.sin(e.tiltZ);
+    e.mesh.position.set(x, y, z);
+  }
+
+  // Floating particles orbit + scroll acceleration
+  const positions = particlesObj.geometry.attributes.position.array;
+  const accel = 1 + scrollSpeed * 0.02;
+  for (let i = 0; i < particleCount; i++) {
+    const idx = i * 3;
+    const x = positions[idx], z = positions[idx + 2];
+    const speed = pSpeeds[i] * accel;
+    const cosS = Math.cos(speed), sinS = Math.sin(speed);
+    positions[idx] = x * cosS - z * sinS;
+    positions[idx + 2] = x * sinS + z * cosS;
+    positions[idx + 1] += Math.sin(t + i) * 0.008;
+  }
+  particlesObj.geometry.attributes.position.needsUpdate = true;
+
+  // Data streams
+  const sp = dataStreams.geometry.attributes.position.array;
+  for (let i = 0; i < streamCount; i++) {
+    sp[i * 3] += streamVel[i].x;
+    sp[i * 3 + 1] += streamVel[i].y;
+    sp[i * 3 + 2] += streamVel[i].z;
+    // Reset if too far
+    const dist = Math.sqrt(sp[i*3]**2 + sp[i*3+1]**2 + sp[i*3+2]**2);
+    if (dist > 60) {
+      sp[i * 3] = (Math.random() - 0.5) * 20;
+      sp[i * 3 + 1] = (Math.random() - 0.5) * 20;
+      sp[i * 3 + 2] = (Math.random() - 0.5) * 20;
+    }
+  }
+  dataStreams.geometry.attributes.position.needsUpdate = true;
+
+  // Stars slow rotation
+  stars.rotation.y = t * 0.008;
+  stars.rotation.x = t * 0.004;
+
+  renderer.render(scene, camera);
+}
+animate();
+
+// Resize
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// ── DATA RAIN (Matrix effect) ──
+(function() {
+  if (isMobile) return;
+  const canvas = document.getElementById('data-rain');
+  const ctx = canvas.getContext('2d');
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+
+  const chars = '01アイウエオカキクケコ$¥€£+-.%BTCETH';
+  const fontSize = 12;
+  const columns = Math.floor(canvas.width / fontSize);
+  const drops = new Array(columns).fill(1);
+
+  function drawRain() {
+    ctx.fillStyle = 'rgba(3, 8, 16, 0.08)';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#00f0ff';
+    ctx.font = fontSize + 'px monospace';
+
+    for (let i = 0; i < drops.length; i++) {
+      const text = chars[Math.floor(Math.random() * chars.length)];
+      ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+      if (drops[i] * fontSize > canvas.height && Math.random() > 0.98) drops[i] = 0;
+      drops[i]++;
+    }
+  }
+
+  setInterval(drawRain, 60);
+
+  window.addEventListener('resize', () => {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  });
+})();
+
+// ── SCREEN FLICKER (rare, subtle) ──
+(function() {
+  const flicker = document.getElementById('screenFlicker');
+  setInterval(() => {
+    flicker.style.opacity = '0.4';
+    setTimeout(() => { flicker.style.opacity = '0'; }, 40);
+    setTimeout(() => { flicker.style.opacity = '0.2'; }, 70);
+    setTimeout(() => { flicker.style.opacity = '0'; }, 100);
+  }, 25000 + Math.random() * 15000);
+})();
+
+// ── GLITCH TEXT EFFECT ──
+(function() {
+  const glitchEl = document.querySelector('.glitch-text');
+  if (!glitchEl) return;
+  setInterval(() => {
+    glitchEl.classList.add('glitching');
+    setTimeout(() => glitchEl.classList.remove('glitching'), 350);
+  }, 5000 + Math.random() * 3000);
+})();
+
+// ── TYPING EFFECT ──
+(function() {
+  const el = document.getElementById('typingText');
+  const phrases = [
+    'Algoritmos de alta frequencia analisam o mercado 24/7, executando operacoes com precisao sub-milissegundo enquanto voce dorme.',
+    'Monitorando 12 exchanges simultaneamente. 2.4 milhoes de trades executados com 94.2% de win rate.',
+    'Inteligencia artificial treinada em 15 anos de dados. Cada decisao e calculada em 0.3 milissegundos.',
+    'Gestao de risco em 7 camadas protege seu capital enquanto a IA maximiza seus retornos.'
+  ];
+  let phraseIdx = 0, charIdx = 0, isDeleting = false;
+
+  function type() {
+    const current = phrases[phraseIdx];
+    if (!isDeleting) {
+      el.textContent = current.substring(0, charIdx + 1);
+      charIdx++;
+      if (charIdx === current.length) {
+        setTimeout(() => { isDeleting = true; type(); }, 3000);
+        return;
+      }
+      setTimeout(type, 25 + Math.random() * 20);
+    } else {
+      el.textContent = current.substring(0, charIdx - 1);
+      charIdx--;
+      if (charIdx === 0) {
+        isDeleting = false;
+        phraseIdx = (phraseIdx + 1) % phrases.length;
+        setTimeout(type, 500);
+        return;
+      }
+      setTimeout(type, 12);
+    }
+  }
+  setTimeout(type, 2800);
+})();
+
+// ── NUMBER SCRAMBLE/DECODE ──
+function scrambleDecode(el, finalText, duration) {
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%&';
+  const steps = 20;
+  const interval = duration / steps;
+  let step = 0;
+
+  const timer = setInterval(() => {
+    step++;
+    let result = '';
+    for (let i = 0; i < finalText.length; i++) {
+      if (i < (step / steps) * finalText.length) {
+        result += finalText[i];
+      } else {
+        result += chars[Math.floor(Math.random() * chars.length)];
+      }
+    }
+    el.textContent = result;
+    if (step >= steps) {
+      clearInterval(timer);
+      el.textContent = finalText;
+    }
+  }, interval);
+}
+
+// ── STATS SCRAMBLE ON SCROLL ──
+const statsObserver = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      scrambleDecode(document.getElementById('statProfit'), '+847%', 1200);
+      scrambleDecode(document.getElementById('statTrades'), '2.4M', 1200);
+      scrambleDecode(document.getElementById('statUptime'), '99.97%', 1200);
+      scrambleDecode(document.getElementById('statLatency'), '0.3ms', 1200);
+      statsObserver.unobserve(entry.target);
+    }
+  });
+}, { threshold: 0.3 });
+statsObserver.observe(document.querySelector('.live-stats'));
+
+// Perf stats scramble
+const perfObserver = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      scrambleDecode(document.getElementById('perfWinRate'), '94.2%', 1000);
+      scrambleDecode(document.getElementById('perfRR'), '3.7:1', 1000);
+      scrambleDecode(document.getElementById('perfDD'), '-4.2%', 1000);
+      scrambleDecode(document.getElementById('perfSharpe'), '2.84', 1000);
+      perfObserver.unobserve(entry.target);
+    }
+  });
+}, { threshold: 0.3 });
+perfObserver.observe(document.querySelector('.perf-stats'));
+
+// ── TRADE TERMINAL (auto-scrolling logs) ──
+(function() {
+  const container = document.getElementById('terminalLines');
+  const pairs = ['BTC/USD', 'ETH/USD', 'SOL/USD', 'BNB/USD', 'XRP/USD', 'ADA/USD'];
+  const actions = ['BUY', 'SELL'];
+
+  function addLine() {
+    const now = new Date();
+    const time = now.toTimeString().substring(0, 8);
+    const pair = pairs[Math.floor(Math.random() * pairs.length)];
+    const action = actions[Math.floor(Math.random() * 2)];
+    const price = (20000 + Math.random() * 50000).toFixed(2);
+    const profit = (Math.random() * 4 - 0.5).toFixed(2);
+    const profitSign = parseFloat(profit) >= 0 ? '+' : '';
+
+    const line = document.createElement('div');
+    line.className = 'terminal-line';
+    line.innerHTML = `<span class="time">[${time}]</span> <span class="${action === 'BUY' ? 'buy' : 'sell'}">${action}</span> <span class="pair">${pair}</span> @$${price} <span class="profit">${profitSign}${profit}%</span>`;
+
+    container.insertBefore(line, container.firstChild);
+    if (container.children.length > 8) container.removeChild(container.lastChild);
+  }
+
+  setInterval(addLine, 2200);
+  addLine();
+})();
+
+// ── TRADING CHART (Canvas) ──
+(function() {
+  const canvas = document.getElementById('tradingChart');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const tooltip = document.getElementById('chartTooltip');
+  const panel = canvas.closest('.chart-panel');
+
+  function resize() {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    canvas.width = canvas.clientWidth * (window.devicePixelRatio > 1 ? 2 : 1);
+    canvas.height = canvas.clientHeight * (window.devicePixelRatio > 1 ? 2 : 1);
+    ctx.scale(window.devicePixelRatio > 1 ? 2 : 1, window.devicePixelRatio > 1 ? 2 : 1);
+  }
+
+  // Price data (simulated 12 months)
+  const months = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+  const baseData = [42000, 44500, 48200, 45800, 52300, 49100, 55800, 61200, 58400, 63700, 59200, 67400];
+  let data = [...baseData];
+  let animProgress = 0;
+  let chartVisible = false;
+
+  const chartObserver = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting && !chartVisible) {
+        chartVisible = true;
+        animProgress = 0;
+        animateChart();
+        chartObserver.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.3 });
+  chartObserver.observe(canvas);
+
+  function animateChart() {
+    if (animProgress < 1) {
+      animProgress += 0.025;
+      drawChart(animProgress);
+      requestAnimationFrame(animateChart);
+    } else {
+      animProgress = 1;
+      drawChart(1);
+      // Start live update
+      setInterval(() => {
+        data = data.map((v, i) => baseData[i] + (Math.random() - 0.5) * 800);
+        drawChart(1);
+      }, 3000);
+    }
+  }
+
+  function drawChart(progress) {
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    ctx.clearRect(0, 0, w, h);
+
+    const padL = 50, padR = 20, padT = 20, padB = 35;
+    const chartW = w - padL - padR;
+    const chartH = h - padT - padB;
+
+    const visibleCount = Math.ceil(data.length * progress);
+    const visibleData = data.slice(0, visibleCount);
+    const minVal = Math.min(...data) * 0.95;
+    const maxVal = Math.max(...data) * 1.02;
+
+    // Grid lines
+    ctx.strokeStyle = 'rgba(0, 240, 255, 0.06)';
+    ctx.lineWidth = 0.5;
+    for (let i = 0; i <= 5; i++) {
+      const y = padT + (chartH / 5) * i;
+      ctx.beginPath();
+      ctx.moveTo(padL, y);
+      ctx.lineTo(w - padR, y);
+      ctx.stroke();
+
+      // Y labels
+      const val = maxVal - ((maxVal - minVal) / 5) * i;
+      ctx.fillStyle = 'rgba(200, 215, 230, 0.3)';
+      ctx.font = '9px Share Tech Mono';
+      ctx.textAlign = 'right';
+      ctx.fillText('$' + Math.floor(val).toLocaleString(), padL - 8, y + 3);
+    }
+
+    // X labels
+    ctx.fillStyle = 'rgba(200, 215, 230, 0.3)';
+    ctx.font = '9px Share Tech Mono';
+    ctx.textAlign = 'center';
+    for (let i = 0; i < months.length; i++) {
+      const x = padL + (chartW / (data.length - 1)) * i;
+      ctx.fillText(months[i], x, h - 8);
+    }
+
+    if (visibleCount < 2) return;
+
+    // Area fill
+    ctx.beginPath();
+    for (let i = 0; i < visibleCount; i++) {
+      const x = padL + (chartW / (data.length - 1)) * i;
+      const y = padT + chartH - ((visibleData[i] - minVal) / (maxVal - minVal)) * chartH;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    const lastX = padL + (chartW / (data.length - 1)) * (visibleCount - 1);
+    const firstX = padL;
+    ctx.lineTo(lastX, padT + chartH);
+    ctx.lineTo(firstX, padT + chartH);
+    ctx.closePath();
+
+    const gradient = ctx.createLinearGradient(0, padT, 0, padT + chartH);
+    gradient.addColorStop(0, 'rgba(0, 240, 255, 0.15)');
+    gradient.addColorStop(1, 'rgba(0, 240, 255, 0)');
+    ctx.fillStyle = gradient;
+    ctx.fill();
+
+    // Line with glow
+    ctx.shadowColor = '#00f0ff';
+    ctx.shadowBlur = 10;
+    ctx.strokeStyle = '#00f0ff';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let i = 0; i < visibleCount; i++) {
+      const x = padL + (chartW / (data.length - 1)) * i;
+      const y = padT + chartH - ((visibleData[i] - minVal) / (maxVal - minVal)) * chartH;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // Data points
+    for (let i = 0; i < visibleCount; i++) {
+      const x = padL + (chartW / (data.length - 1)) * i;
+      const y = padT + chartH - ((visibleData[i] - minVal) / (maxVal - minVal)) * chartH;
+
+      ctx.beginPath();
+      ctx.arc(x, y, 3, 0, Math.PI * 2);
+      ctx.fillStyle = '#00f0ff';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(0, 240, 255, 0.3)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+
+    // Target line
+    const targetY = padT + chartH - ((55000 - minVal) / (maxVal - minVal)) * chartH;
+    ctx.setLineDash([5, 5]);
+    ctx.strokeStyle = 'rgba(255, 215, 0, 0.3)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(padL, targetY);
+    ctx.lineTo(w - padR, targetY);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.fillStyle = 'rgba(255, 215, 0, 0.5)';
+    ctx.font = '8px Share Tech Mono';
+    ctx.textAlign = 'left';
+    ctx.fillText('TARGET $55,000', padL + 5, targetY - 5);
+
+    // Buy/Sell indicators
+    if (progress >= 1) {
+      const buyPoints = [1, 4, 7, 10];
+      const sellPoints = [3, 6, 9];
+      buyPoints.forEach(i => {
+        if (i < visibleCount) {
+          const x = padL + (chartW / (data.length - 1)) * i;
+          const y = padT + chartH - ((data[i] - minVal) / (maxVal - minVal)) * chartH;
+          ctx.fillStyle = 'rgba(0, 255, 136, 0.7)';
+          ctx.font = '8px Share Tech Mono';
+          ctx.textAlign = 'center';
+          ctx.fillText('B', x, y + 16);
+        }
+      });
+      sellPoints.forEach(i => {
+        if (i < visibleCount) {
+          const x = padL + (chartW / (data.length - 1)) * i;
+          const y = padT + chartH - ((data[i] - minVal) / (maxVal - minVal)) * chartH;
+          ctx.fillStyle = 'rgba(255, 0, 170, 0.7)';
+          ctx.font = '8px Share Tech Mono';
+          ctx.textAlign = 'center';
+          ctx.fillText('S', x, y - 10);
+        }
+      });
+    }
+  }
+
+  // Tooltip
+  canvas.addEventListener('mousemove', (e) => {
+    if (animProgress < 1) return;
+    const rect = canvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const w = canvas.clientWidth;
+    const padL = 50, padR = 20;
+    const chartW = w - padL - padR;
+    const idx = Math.round(((mx - padL) / chartW) * (data.length - 1));
+    if (idx >= 0 && idx < data.length) {
+      tooltip.style.opacity = '1';
+      tooltip.style.left = (mx + 15) + 'px';
+      tooltip.style.top = (e.clientY - rect.top - 30) + 'px';
+      tooltip.textContent = months[idx] + ' — $' + Math.floor(data[idx]).toLocaleString();
+    }
+  });
+
+  canvas.addEventListener('mouseleave', () => {
+    tooltip.style.opacity = '0';
+  });
+
+  resize();
+  window.addEventListener('resize', () => { resize(); if (chartVisible) drawChart(1); });
+})();
+
+// ── SCROLL REVEAL (IntersectionObserver) ──
+const revealObserver = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      entry.target.classList.add('visible');
+    }
+  });
+}, { threshold: 0.08 });
+
+document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
+
+// ── CTA COUNTDOWN ──
+(function() {
+  const timerEl = document.getElementById('ctaTimer');
+  let totalSeconds = 2 * 3600 + 47 * 60 + 33;
+  setInterval(() => {
+    totalSeconds--;
+    if (totalSeconds < 0) totalSeconds = 3 * 3600 + Math.floor(Math.random() * 3600);
+    const h = Math.floor(totalSeconds / 3600);
+    const m = Math.floor((totalSeconds % 3600) / 60);
+    const s = totalSeconds % 60;
+    timerEl.textContent = h + ':' + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+  }, 1000);
+})();
+
+// ── FOOTER LIVE DATA ──
+(function() {
+  const btcEl = document.getElementById('footerBtc');
+  const ethEl = document.getElementById('footerEth');
+  const utcEl = document.getElementById('footerUtc');
+  const latencyEl = document.getElementById('footerLatency');
+  let btcPrice = 67432.18;
+  let ethPrice = 3521.47;
+
+  setInterval(() => {
+    btcPrice += (Math.random() - 0.5) * 150;
+    ethPrice += (Math.random() - 0.5) * 20;
+    btcEl.textContent = '$' + btcPrice.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    ethEl.textContent = '$' + ethPrice.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    latencyEl.textContent = (0.2 + Math.random() * 0.3).toFixed(2) + 'ms';
+  }, 3000);
+
+  setInterval(() => {
+    const now = new Date();
+    utcEl.textContent = now.toUTCString().split(' ')[4];
+  }, 1000);
+})();
+
+// ── KONAMI CODE EASTER EGG ──
+(function() {
+  const code = [38,38,40,40,37,39,37,39,66,65];
+  let idx = 0;
+  const egg = document.getElementById('easterEgg');
+  document.addEventListener('keydown', e => {
+    if (e.keyCode === code[idx]) {
+      idx++;
+      if (idx === code.length) {
+        egg.classList.add('active');
+        idx = 0;
+        setTimeout(() => egg.classList.remove('active'), 4000);
+      }
+    } else {
+      idx = 0;
+    }
+  });
+})();
+</script>
+
+</body>
+</html>
